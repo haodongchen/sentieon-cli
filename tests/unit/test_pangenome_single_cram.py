@@ -140,7 +140,8 @@ class TestBamInput(SingleCramBase):
         assert kmc.startswith("kmc ")
 
     @pytest.mark.parametrize(
-        "tech", ["Ultima", "ULTIMA", "Axelios", "AXELIOS"]
+        "tech",
+        ["Ultima", "ULTIMA", "Axelios", "AXELIOS", "CoolMPS", "COOLMPS"],
     )
     def test_single_end_reads_are_not_collated(self, tech):
         pipeline = self.bam_pipeline(tech=tech)
@@ -153,15 +154,18 @@ class TestBamInput(SingleCramBase):
         assert f"-b {self.tmp}/sample-linear.bam" in extract
         assert " -S " not in extract
 
-    @pytest.mark.parametrize("tech", ["Illumina", "Element", "UltimaPE"])
+    @pytest.mark.parametrize(
+        "tech", ["Illumina", "Element", "UltimaPE", "Complete Genomics"]
+    )
     def test_paired_end_reads_are_collated(self, tech):
         dag = self.bam_pipeline(tech=tech).build_dag()
         assert "samtools collate" in str(self.job(dag, "extract-kmc").shell)
 
-    def test_axelios_has_no_read_filter(self):
-        """AXELIOS data needs no UltimaReadFilter, so ReadWriter rides
-        along with the calling pass"""
-        dag = self.bam_pipeline(tech="AXELIOS").build_dag()
+    @pytest.mark.parametrize("tech", ["AXELIOS", "CoolMPS"])
+    def test_axelios_has_no_read_filter(self, tech):
+        """AXELIOS and CoolMPS data need no UltimaReadFilter, so ReadWriter
+        rides along with the calling pass"""
+        dag = self.bam_pipeline(tech=tech).build_dag()
         call = str(self.job(dag, "dnascope").shell)
         assert "UltimaReadFilter" not in call
         assert f"--read_filter {LEFT_ALIGN} " in call

@@ -53,6 +53,7 @@ from .stages.small_variants import (
 from .stages.transfer import TransferConfig
 from .stages.ultima_pe import (
     AXELIOS_PLATFORM,
+    COOLMPS_PLATFORM,
     SINGLE_END_PLATFORMS,
     ULTIMA_PE_PLATFORM,
     ULTIMA_PE_READ_FILTER,
@@ -177,7 +178,7 @@ class SentieonPangenome(BasePangenome):
     )
     params["pcr_free"]["help"] = (
         "Use arguments for PCR-free data processing. Set automatically with "
-        "Ultima and AXELIOS model bundles."
+        "Ultima, AXELIOS and CoolMPS model bundles."
     )
 
     positionals = BasePangenome.positionals
@@ -380,7 +381,8 @@ class SentieonPangenome(BasePangenome):
             pcr_free=self.pcr_free,
             pcr_indel_model=self.pcr_indel_model,
             skip_small_variants=self.skip_small_variants,
-            pcr_free_platforms=ULTIMA_PLATFORMS + (AXELIOS_PLATFORM,),
+            pcr_free_platforms=ULTIMA_PLATFORMS
+            + (AXELIOS_PLATFORM, COOLMPS_PLATFORM),
         )
 
         bundle_members = set(ar_load(str(self.model_bundle)))
@@ -1147,14 +1149,15 @@ class SentieonPangenome(BasePangenome):
 
             # SegDup calling consumes the small-variant VCF and the
             # inferred sex. segdup-caller's default `main.min_map_qual`
-            # of 45 is too strict for Ultima and AXELIOS alignments.
+            # of 45 is too strict for Ultima, AXELIOS and CoolMPS alignments.
             self.add_segdup(
                 dag,
                 ctx,
                 self.sr_alignments[0],
                 overrides=(
                     ["main.min_map_qual=30"]
-                    if self.tech.upper() in (ULTIMA_PLATFORM, AXELIOS_PLATFORM)
+                    if self.tech.upper()
+                    in (ULTIMA_PLATFORM, AXELIOS_PLATFORM, COOLMPS_PLATFORM)
                     else ()
                 ),
             )

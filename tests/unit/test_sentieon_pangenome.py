@@ -405,10 +405,12 @@ class TestSentieonPangenome:
         ],
     )
     @pytest.mark.parametrize(
-        "platform, name", [("Ultima", "ULTIMA"), ("Axelios", "AXELIOS")]
+        "platform, name",
+        [("Ultima", "ULTIMA"), ("Axelios", "AXELIOS"), ("CoolMPS", "COOLMPS")],
     )
     def test_ultima_pcr_free(self, overrides, model, warns, platform, name):
-        """An Ultima or AXELIOS bundle sets --pcr_free unless overridden"""
+        """An Ultima, AXELIOS or CoolMPS bundle sets --pcr_free unless
+        overridden"""
         pipeline = self.validated_pipeline(platform, **overrides)
         job = self._dnascope_job(pipeline)
 
@@ -416,15 +418,16 @@ class TestSentieonPangenome:
         assert self.warned(pipeline, name) is warns
 
     @pytest.mark.parametrize(
-        "platform, name", [("Ultima", "ULTIMA"), ("AXELIOS", "AXELIOS")]
+        "platform, name",
+        [("Ultima", "ULTIMA"), ("AXELIOS", "AXELIOS"), ("CoolMPS", "COOLMPS")],
     )
     def test_ultima_skip_small_variants_does_not_warn(self, platform, name):
         pipeline = self.validated_pipeline(platform, skip_small_variants=True)
         assert not self.warned(pipeline, name)
 
-    def test_pcr_free_help_names_axelios(self):
+    def test_pcr_free_help_names_axelios_and_coolmps(self):
         help_text = SentieonPangenome.params["pcr_free"]["help"]
-        assert "Ultima and AXELIOS" in help_text
+        assert "Ultima, AXELIOS and CoolMPS" in help_text
 
     def test_other_platforms_keep_the_pcr_indel_model(self):
         pipeline = self.validated_pipeline("Illumina")
@@ -473,9 +476,11 @@ class TestSentieonPangenome:
             for c in pipeline.logger.warning.call_args_list
         )
 
-    @pytest.mark.parametrize("platform", ["Ultima", "AXELIOS", "Axelios"])
+    @pytest.mark.parametrize(
+        "platform", ["Ultima", "AXELIOS", "Axelios", "CoolMPS", "COOLMPS"]
+    )
     def test_segdup_ultima_lowers_min_map_qual(self, platform):
-        """Ultima and AXELIOS input override segdup-caller's default
+        """Ultima, AXELIOS and CoolMPS input override segdup-caller's default
         min_map_qual"""
         assert "--set main.min_map_qual=30" in self.build_segdup_cmd(platform)
 
@@ -509,22 +514,24 @@ class TestSentieonPangenome:
         return check
 
     @pytest.mark.parametrize(
-        "platform", ["Ultima", "ULTIMA", "Axelios", "AXELIOS"]
+        "platform",
+        ["Ultima", "ULTIMA", "Axelios", "AXELIOS", "CoolMPS", "COOLMPS"],
     )
     def test_expansion_on_ultima_needs_sentieon_fork(self, platform):
-        """Single-end Ultima or AXELIOS data exits 2 with Illumina's
+        """Single-end Ultima, AXELIOS or CoolMPS data exits 2 with Illumina's
         ExpansionHunter"""
         with pytest.raises(SystemExit) as exc:
             self.validate_expansion_with(platform, read_mode=False)
         assert exc.value.code == 2
 
-    @pytest.mark.parametrize("platform", ["Ultima", "AXELIOS"])
+    @pytest.mark.parametrize("platform", ["Ultima", "AXELIOS", "CoolMPS"])
     def test_expansion_on_ultima_with_sentieon_fork(self, platform):
         check = self.validate_expansion_with(platform, read_mode=True)
         check.assert_called_once_with()
 
     @pytest.mark.parametrize(
-        "platform, name", [("Ultima", "Ultima"), ("axelios", "AXELIOS")]
+        "platform, name",
+        [("Ultima", "Ultima"), ("axelios", "AXELIOS"), ("coolmps", "CoolMPS")],
     )
     def test_expansion_fork_error_names_the_platform(self, platform, name):
         pipeline = self.create_pipeline()
